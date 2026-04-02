@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>멀티 타이머 앱</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --text-color: #e2e8f0;
+            --accent-blue: #3b82f6;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-orange: #f59e0b;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .page {
+            display: none;
+            width: 100%;
+            max-width: 480px;
+            padding: 20px;
+            box-sizing: border-box;
+            animation: fadeIn 0.2s ease-in-out;
+        }
+        .active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .menu-container { text-align: center; }
+        .menu-title { font-size: 2.2rem; margin-bottom: 30px; color: #fff; font-weight: 800; }
+        .menu-card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 20px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: 0.3s;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .menu-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-3px);
+            border-color: var(--accent-blue);
+        }
+
+        .timer-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            border-radius: 30px;
+            padding: 25px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+        .back-btn {
+            display: inline-block;
+            margin-bottom: 15px;
+            color: #94a3b8;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .back-btn:hover { color: #fff; }
+
+        #display1 { font-size: 2.8rem; font-weight: bold; min-height: 70px; display: flex; align-items: center; justify-content: center; }
+        #timer1 { font-size: 3.5rem; margin: 15px 0; font-weight: 800; }
+        #weightsContainer { overflow: hidden; max-height: 0; transition: max-height 0.3s; background: rgba(0,0,0,0.2); border-radius: 15px; }
+        #weightsContainer.open { max-height: 300px; padding: 15px; margin-bottom: 15px; }
+        .stop { color:#ff6b6b; } .slow { color:#fcc419; } .fast { color:#51cf66; } .super-fast { color:#ff3b3b; }
+
+        .session-list { 
+            max-height: 250px; overflow-y: auto; margin-bottom: 15px; 
+            padding: 5px; border-radius: 15px;
+        }
+        .session-item { 
+            display: grid;
+            grid-template-columns: 25px 80px 40px 20px 40px 20px 45px; 
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+            background: rgba(255,255,255,0.06);
+            padding: 8px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            font-size: 0.8rem;
+        }
+        .session-item input { 
+            border: none; border-radius: 5px; padding: 5px 2px;
+            background: rgba(0,0,0,0.4); color: white; text-align: center; width: 100%;
+        }
+        .session-item span { color: #94a3b8; text-align: center; }
+        
+        .delete-btn-small {
+            background: rgba(239, 68, 68, 0.2); color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 6px;
+            padding: 4px 0; cursor: pointer; font-size: 0.7rem; width: 100%;
+        }
+
+        #timer2 { font-size: 4.5rem; margin: 5px 0; font-weight: 800; color: var(--accent-blue); }
+
+        button { padding: 12px; border: none; border-radius: 50px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .btn-primary { background: var(--accent-blue); color: white; width: 100%; font-size: 1.1rem; }
+        .btn-secondary { background: #334155; color: white; width: 100%; margin-bottom: 10px; }
+        .btn-success { background: var(--accent-green); color: white; width: 100%; }
+        .btn-danger { background: var(--accent-red); color: white; width: 100%; }
+        .btn-orange { background: var(--accent-orange); color: white; width: 100%; }
+
+        .timer2-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="page-main" class="page active">
+        <div class="menu-container">
+            <h1 class="menu-title">Timer Hub</h1>
+            <div class="menu-card" onclick="showPage('page-timer1')">
+                <h3>Gooning💦</h3>
+                <p>랜덤하게 자극하기</p>
+            </div>
+            <div class="menu-card" onclick="showPage('page-timer2')">
+                <h3>플레이 세션</h3>
+                <p>맞춤형 루틴 설정 & 알림</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-timer1" class="page">
+        <div class="back-btn" onclick="showPage('page-main')">← 뒤로가기</div>
+        <div class="timer-card">
+            <div style="display:flex; justify-content:space-between; color:#888; font-size:0.8rem; margin-bottom:10px;">
+                <span id="session-info1">세션 1 / 10</span>
+                <span id="total-time1">00:00</span>
+            </div>
+            <div id="display1">READY</div>
+            <div id="timer1">00s</div>
+            <div style="margin:15px 0; font-size:0.8rem;">
+                볼륨 <input type="range" id="volume1" min="0" max="0.5" step="0.01" value="0.1">
+            </div>
+            <button onclick="toggleWeights1()" class="btn-secondary" style="font-size:0.8rem; border-radius:10px;">등장 비율 설정 ▼</button>
+            <div id="weightsContainer">
+                <div style="font-size:0.8rem; display:grid; gap:8px;">
+                    <div>스톱⚠️ <input type="range" id="w_stop" min="0" max="10" value="3"></div>
+                    <div>천천히 <input type="range" id="w_slow" min="0" max="10" value="5"></div>
+                    <div>빠르게 <input type="range" id="w_fast" min="0" max="10" value="7"></div>
+                    <div>아주 빠르게💦 <input type="range" id="w_super" min="0" max="10" value="5"></div>
+                </div>
+            </div>
+            <button id="startBtn1" class="btn-primary" onclick="startTimer1()">시작</button>
+            <button id="pauseBtn1" class="btn-primary" style="display:none; background:#475569;" onclick="togglePause1()">일시정지</button>
+        </div>
+    </div>
+
+    <div id="page-timer2" class="page">
+        <div class="back-btn" onclick="showPage('page-main')">← 뒤로가기</div>
+        <div class="timer-card">
+            <div style="margin-bottom:15px; font-size: 0.9rem;">
+                반복 횟수: <input type="number" id="repeatCount2" value="1" min="1" style="width:45px; background:rgba(0,0,0,0.4); border:none; color:white; border-radius:5px; text-align:center; padding:4px;">
+            </div>
+            <div id="sessionsList2" class="session-list"></div>
+            <button class="btn-secondary" onclick="addSession2()" style="font-size:0.8rem; border-radius:10px; width: 60%; margin: 0 auto 15px auto; display: block;">+ 세션 추가</button>
+            <div id="currentSession2" style="color:#94a3b8; font-size: 0.9rem;">대기 중</div>
+            <div id="timer2">00:00</div>
+            
+            <div class="timer2-controls">
+                <button id="startBtn2" class="btn-success" onclick="startTimer2()">시작</button>
+                <button id="pauseBtn2" class="btn-orange" onclick="togglePause2()">일시정지</button>
+                <button class="btn-danger" onclick="resetTimer2()">초기화</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 수정된 차임벨 알림음 함수
+        function playChime(isFinish = false) {
+            const context = new (window.AudioContext || window.webkitAudioContext)();
+            const now = context.currentTime;
+            
+            const frequencies = isFinish ? [880, 1109, 1318] : [523, 659]; // 도-미 vs 라-도#-미
+            const gainValue = 0.4; // 볼륨 대폭 증가
+            
+            frequencies.forEach((freq, i) => {
+                const osc = context.createOscillator();
+                const gain = context.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + (i * 0.05));
+                
+                gain.gain.setValueAtTime(0, now);
+                gain.gain.linearRampToValueAtTime(gainValue, now + 0.05 + (i * 0.02));
+                gain.gain.exponentialRampToValueAtTime(0.01, now + (isFinish ? 1.5 : 0.8));
+                
+                osc.connect(gain);
+                gain.connect(context.destination);
+                
+                osc.start(now + (i * 0.05));
+                osc.stop(now + (isFinish ? 1.6 : 0.9));
+            });
+        }
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            if(pageId === 'page-main') stopAllSystems();
+        }
+
+        function stopAllSystems() {
+            clearInterval(interval1); clearInterval(metronome1);
+            if(audioCtx1) audioCtx1.suspend();
+            document.getElementById('startBtn1').style.display = "block";
+            document.getElementById('pauseBtn1').style.display = "none";
+            isPaused1 = false;
+            resetTimer2();
+        }
+
+        /** [타이머 1 로직] **/
+        let audioCtx1, currentSess1 = 1, timeL1 = 0, totalSec1 = 0, interval1, metronome1, nextTick1 = 0, bpm1 = 0, lastState1 = "", isPaused1 = false, vol1 = 0.1;
+
+        document.getElementById('volume1').oninput = e => vol1 = parseFloat(e.target.value);
+        function toggleWeights1() { document.getElementById('weightsContainer').classList.toggle('open'); }
+
+        async function startTimer1() {
+            if (!audioCtx1) audioCtx1 = new (window.AudioContext || window.webkitAudioContext)();
+            await audioCtx1.resume();
+            document.getElementById('startBtn1').style.display = "none";
+            document.getElementById('pauseBtn1').style.display = "block";
+            nextSession1();
+        }
+
+        function togglePause1() {
+            isPaused1 = !isPaused1;
+            const btn = document.getElementById('pauseBtn1');
+            if (isPaused1) { clearInterval(metronome1); btn.innerText = "재개"; }
+            else { nextTick1 = audioCtx1.currentTime; btn.innerText = "일시정지"; nextSession1(); }
+        }
+
+        function nextSession1() {
+            const states = [
+                { id:'stop', text:'스톱', class:'stop', bpm:0, weight:()=>+document.getElementById('w_stop').value },
+                { id:'slow', text:'천천히', class:'slow', bpm:60, weight:()=>+document.getElementById('w_slow').value },
+                { id:'fast', text:'빠르게', class:'fast', bpm:120, weight:()=>+document.getElementById('w_fast').value },
+                { id:'super-fast', text:'아주 빠르게', class:'super-fast', bpm:160, weight:()=>+document.getElementById('w_super').value }
+            ];
+            let pool = [];
+            states.forEach(s => {
+                let w = s.weight();
+                if (w > 0 && !(s.id === 'stop' && lastState1 === 'stop')) {
+                    for(let i=0; i<w; i++) pool.push(s);
+                }
+            });
+            const state = pool[Math.floor(Math.random() * pool.length)];
+            lastState1 = state.id;
+            timeL1 = state.id === 'stop' ? 10 : Math.floor(Math.random()*21)+10;
+            document.getElementById('display1').innerText = state.text;
+            document.getElementById('display1').className = state.class;
+            bpm1 = state.bpm;
+            clearInterval(metronome1);
+            if(bpm1 > 0 && !isPaused1) {
+                nextTick1 = audioCtx1.currentTime;
+                metronome1 = setInterval(() => {
+                    while (nextTick1 < audioCtx1.currentTime + 0.1) {
+                        const o = audioCtx1.createOscillator(), g = audioCtx1.createGain();
+                        o.frequency.value = bpm1 >= 160 ? 1300 : (bpm1 >= 120 ? 1000 : 800);
+                        g.gain.setValueAtTime(vol1, nextTick1);
+                        g.gain.exponentialRampToValueAtTime(0.001, nextTick1 + 0.05);
+                        o.connect(g); g.connect(audioCtx1.destination);
+                        o.start(nextTick1); o.stop(nextTick1 + 0.05);
+                        nextTick1 += 60 / bpm1;
+                    }
+                }, 25);
+            }
+            runTimer1();
+        }
+
+        function runTimer1() {
+            clearInterval(interval1);
+            interval1 = setInterval(() => {
+                if (!isPaused1) {
+                    timeL1--; totalSec1++;
+                    document.getElementById('timer1').innerText = timeL1 + "s";
+                    const m = Math.floor(totalSec1/60), s = totalSec1%60;
+                    document.getElementById('total-time1').innerText = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+                    if (timeL1 <= 0) { currentSess1++; document.getElementById('session-info1').innerText = `세션 ${currentSess1} / 10`; nextSession1(); }
+                }
+            }, 1000);
+        }
+
+        /** [타이머 2 로직] **/
+        let sessions2 = [], curIdx2 = 0, timeL2 = 0, interval2 = null, repTotal2 = 1, repCur2 = 1, isPaused2 = false;
+
+        function addSession2(name="손", min=1, sec=30) {
+            sessions2.push({ name, min, sec });
+            renderSessions2();
+        }
+
+        function renderSessions2() {
+            const list = document.getElementById("sessionsList2");
+            list.innerHTML = "";
+            sessions2.forEach((s, i) => {
+                const div = document.createElement("div");
+                div.className = "session-item";
+                div.innerHTML = `
+                    <span>${i+1}</span>
+                    <input class="name-input" type="text" value="${s.name}" onchange="sessions2[${i}].name=this.value">
+                    <input type="number" value="${s.min}" onchange="sessions2[${i}].min=parseInt(this.value)||0">
+                    <span>분</span>
+                    <input type="number" value="${s.sec}" onchange="sessions2[${i}].sec=parseInt(this.value)||0">
+                    <span>초</span>
+                    <button class="delete-btn-small" onclick="sessions2.splice(${i},1);renderSessions2();">삭제</button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function startTimer2() {
+            if (sessions2.length === 0) return alert("세션을 추가하세요!");
+            if (isPaused2) {
+                isPaused2 = false;
+                document.getElementById('pauseBtn2').innerText = "일시정지";
+                runInterval2();
+                return;
+            }
+            clearInterval(interval2);
+            repTotal2 = parseInt(document.getElementById("repeatCount2").value) || 1;
+            repCur2 = 1; curIdx2 = 0;
+            loadSession2();
+        }
+
+        function togglePause2() {
+            if (!interval2 && !isPaused2) return;
+            isPaused2 = !isPaused2;
+            const btn = document.getElementById('pauseBtn2');
+            if (isPaused2) {
+                clearInterval(interval2);
+                btn.innerText = "재개";
+            } else {
+                btn.innerText = "일시정지";
+                runInterval2();
+            }
+        }
+
+        function resetTimer2() {
+            clearInterval(interval2);
+            isPaused2 = false;
+            curIdx2 = 0; repCur2 = 1; timeL2 = 0;
+            document.getElementById("pauseBtn2").innerText = "일시정지";
+            document.getElementById("currentSession2").innerText = "대기 중";
+            document.getElementById("timer2").innerText = "00:00";
+        }
+
+        function loadSession2() {
+            if (curIdx2 >= sessions2.length) {
+                if (repCur2 < repTotal2) {
+                    repCur2++;
+                    curIdx2 = 0;
+                } else {
+                    document.getElementById("currentSession2").innerText = "모든 세션 완료!";
+                    document.getElementById("timer2").innerText = "00:00";
+                    playChime(true); // 전체 완료 시 화음벨
+                    return;
+                }
+            }
+            const s = sessions2[curIdx2];
+            timeL2 = s.min * 60 + s.sec;
+            document.getElementById("currentSession2").innerText = `${repCur2}/${repTotal2} 반복 | ${s.name}`;
+            runInterval2();
+        }
+
+        function runInterval2() {
+            clearInterval(interval2);
+            interval2 = setInterval(() => {
+                const m = Math.floor(timeL2 / 60), sec = timeL2 % 60;
+                document.getElementById("timer2").innerText = `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+                
+                if (timeL2 <= 0) {
+                    clearInterval(interval2);
+                    playChime(false); // 세션 종료 시 차임벨
+                    curIdx2++;
+                    loadSession2();
+                }
+                timeL2--;
+            }, 1000);
+        }
+
+        addSession2("벌리기", 5, 00);
+    </script>
+</body>
+</html>
